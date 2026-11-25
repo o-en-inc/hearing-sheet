@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>制作ヒアリングシート</title>
+<style>
+/* 営業がお客さんと話しながらポチポチ選ぶ1枚。上：ジャンルのタブ／左：質問（共通→ジャンル別）／右：工数の目安と制作に渡すメモ */
+:root{
+  --bg:#f3f5f4; --surface:#ffffff; --fg:#1c2622; --muted:#5f6e68; --line:#d6dedb;
+  --accent:#1f6f5c; --accent-soft:#e3f0ec; --accent-fg:#ffffff;
+  --i1:#3f8f6b; --i1-soft:#e5f3ec; --i2:#b8862a; --i2-soft:#f8efda; --i3:#b5523b; --i3-soft:#f7e3dd;
+  --font:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.6}
+header{background:var(--surface);border-bottom:1px solid var(--line)}
+.wrap{max-width:1200px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:flex-end;justify-content:space-between;padding-block:18px 14px}
+h1{font-size:1.35rem;margin:0;letter-spacing:.02em}
+.ver{display:inline-block;font-family:var(--mono);font-size:.72rem;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:2px 9px;margin-left:8px;vertical-align:3px}
+.sub{color:var(--muted);font-size:.84rem;margin:4px 0 0}
+.meta{display:flex;flex-wrap:wrap;gap:10px}
+.meta label{display:flex;flex-direction:column;font-size:.72rem;color:var(--muted);gap:3px}
+.meta input{font:inherit;font-size:.9rem;padding:7px 10px;border:1px solid var(--line);border-radius:8px;min-width:190px;background:var(--surface);color:var(--fg)}
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.tabrow{display:flex;gap:4px;overflow-x:auto;padding-block:8px}
+.tab{font:inherit;font-weight:700;font-size:.92rem;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:8px 16px;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:7px}
+.tab .cnt{font-size:.7rem;font-weight:700;background:var(--bg);color:var(--muted);border-radius:999px;padding:0 7px}
+.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.tab[aria-selected="true"] .cnt{background:rgba(255,255,255,.22);color:#fff}
+.tab:focus-visible,.opt:focus-visible,button:focus-visible{outline:3px solid var(--i2);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;padding-block:20px 60px}
+.genre-desc{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:16px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
+.genre-desc b{font-size:1.05rem}
+.genre-desc span{color:var(--muted);font-size:.85rem}
+h2{font-size:.78rem;letter-spacing:.12em;color:var(--muted);margin:22px 0 10px;display:flex;align-items:center;gap:10px}
+h2::after{content:"";flex:1;border-top:1px solid var(--line)}
+.q{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.q.done{border-color:var(--accent)}
+.qhead{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.qt{font-weight:700;font-size:.95rem}
+.req{font-size:.66rem;font-weight:700;color:var(--i3);border:1px solid var(--i3);border-radius:4px;padding:0 5px}
+.multi{font-size:.66rem;color:var(--muted)}
+.hint{color:var(--muted);font-size:.8rem;margin:3px 0 0}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.opt{font:inherit;font-size:.86rem;text-align:left;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);border-radius:10px;padding:8px 12px;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-width:0}
+.opt:hover{border-color:var(--muted)}
+.opt[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.imp{font-size:.66rem;font-weight:700;border-radius:4px;padding:0 6px;align-self:flex-start}
+.imp1{background:var(--i1-soft);color:var(--i1)} .imp2{background:var(--i2-soft);color:var(--i2)} .imp3{background:var(--i3-soft);color:var(--i3)}
+.q textarea{width:100%;margin-top:10px;font:inherit;font-size:.88rem;border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:56px;resize:vertical;background:var(--surface);color:var(--fg)}
+aside{position:sticky;top:64px;align-self:start;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card h3{margin:0 0 8px;font-size:.9rem}
+.meter{display:flex;gap:4px;margin:6px 0}
+.meter i{flex:1;height:10px;border-radius:3px;background:var(--line)}
+.meter i.on1{background:var(--i1)} .meter i.on2{background:var(--i2)} .meter i.on3{background:var(--i3)}
+.level{font-size:1.15rem;font-weight:800}
+.small{font-size:.78rem;color:var(--muted)}
+.todo{margin:6px 0 0;padding-left:18px;font-size:.82rem}
+.todo li{margin:2px 0}
+.todo a{color:var(--fg)}
+pre.memo{margin:0;max-height:300px;overflow:auto;white-space:pre-wrap;font-family:var(--mono);font-size:.74rem;background:var(--bg);border-radius:8px;padding:10px;line-height:1.55}
+.btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn{font:inherit;font-weight:700;font-size:.84rem;border-radius:8px;padding:8px 14px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--accent-fg)}
+.btn.ghost{background:var(--surface);color:var(--accent)}
+.toast{font-size:.78rem;color:var(--accent);min-height:1.2em;margin-top:4px}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:.74rem;color:var(--muted);align-items:center}
+.note{background:var(--i2-soft);border:1px dashed var(--i2);border-radius:10px;padding:10px 14px;font-size:.8rem;margin-top:16px}
+@media (max-width:900px){main{grid-template-columns:1fr}aside{position:static}}
+@media (prefers-reduced-motion:no-preference){.opt{transition:border-color .12s,background .12s}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <div>
+      <h1>制作ヒアリングシート<span class="ver">v0.1 仮</span></h1>
+      <p class="sub">お客さんと話しながら、作るものを選んで質問をポチポチ埋める。埋まった内容は右の「制作に渡すメモ」になる。</p>
+    </div>
+    <div class="meta">
+      <label for="company">会社名<input id="company" placeholder="例：株式会社〇〇"></label>
+      <label for="sales">担当営業<input id="sales" placeholder="例：山田"></label>
+    </div>
+  </div>
+</header>
+<nav class="tabs" aria-label="作るもの">
+  <div class="wrap tabrow" id="tabs" role="tablist"></div>
+</nav>
+<div class="wrap">
+  <main>
+    <section id="qs" aria-live="polite"></section>
+    <aside>
+      <div class="card">
+        <h3>工数の目安（共通＋このジャンル）</h3>
+        <div class="meter" id="meter"></div>
+        <div class="level" id="level">—</div>
+        <div class="small" id="levelNote">選んだ項目の重さから出す目安。金額ではない。</div>
+        <div class="legend" style="margin-top:8px"><span class="imp imp1">小</span><span class="imp imp2">中</span><span class="imp imp3">大</span>＝その選択で増える工数</div>
+      </div>
+      <div class="card">
+        <h3>まだ聞けていないこと <span class="small" id="todoCount"></span></h3>
+        <ul class="todo" id="todo"></ul>
+      </div>
+      <div class="card">
+        <h3>制作に渡すメモ</h3>
+        <pre class="memo" id="memo"></pre>
+        <div class="btns">
+          <button class="btn" id="copy" type="button">メモをコピー</button>
+          <button class="btn ghost" id="reset" type="button">このジャンルの回答を消す</button>
+        </div>
+        <div class="toast" id="toast" role="status"></div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+/* 質問の中身。imp：その選択で増える工数（0＝なし,1小,2中,3大）。req：必ず聞く */
+const COMMON=[
+ {id:"make",q:"作り方は？",req:1,opts:[["完全に新規（ゼロから）",3],["今あるものをリニューアル",2],["今あるものを一部直す",1]]},
+ {id:"goal",q:"これを見た人に、最後に何をしてほしい？",hint:"ゴールの行動。1つに絞れると初稿が当たりやすい",req:1,opts:[["問い合わせ・予約",0],["LINE登録",0],["購入・申込",0],["資料請求・ダウンロード",0],["理解してもらう（説明・研修）",0],["まだ決まっていない",1]]},
+ {id:"who",q:"誰に見せる？",type:"text",req:1,hint:"例：30代の共働き女性／既存のお客さん／社内の新人"},
+ {id:"deadline",q:"納期の感じは？",req:1,opts:[["1ヶ月以上先",0],["2〜4週間",1],["2週間以内（急ぎ）",3],["決まっていない",0]]},
+ {id:"revise",q:"修正は何回まで？",req:1,opts:[["1回まで",0],["2回まで",1],["3回以上（要相談）",3]]},
+ {id:"logo",q:"ロゴは？",req:1,opts:[["データあり（ai・svg）",0],["画像だけある（png・jpg）",1],["新しく作る",3],["使わない",0]]},
+ {id:"photo",q:"写真・素材は？",multi:1,req:1,opts:[["お客さんから支給",0],["撮影が必要",3],["素材サイトで用意",1],["AIで作ってOK",1],["まだ分からない",1]]},
+ {id:"text",q:"文章（原稿）は誰が用意する？",req:1,opts:[["お客さんが用意",0],["一緒に作る",1],["こちらで全部作る",2]]},
+ {id:"reuse",q:"流用できる既存のものは？",multi:1,hint:"今のHP・チラシ・資料・SNSなど。あればURLか現物をもらう",opts:[["今のHP・LP",0],["チラシ・パンフ",0],["過去の資料",0],["SNSの投稿",0],["なし",1]]},
+ {id:"mood",q:"雰囲気は？（3つまで）",multi:1,max:3,opts:[["上品",0],["ナチュラル",0],["かわいい",0],["シンプル",0],["高級感",0],["元気・ポップ",0],["信頼・誠実",0],["和",0]]},
+ {id:"like",q:"好きな参考・嫌いな参考",type:"text",hint:"URLや会社名。「これは嫌」も聞く（NGが一番効く）"},
+ {id:"decider",q:"最後に決めるのは誰？",req:1,opts:[["今話している担当者",0],["上長の確認がある",1],["社長・会長が決める",1]]}
+];
+const GENRES={
+ lp:{name:"LP",desc:"1枚の縦長ページ。広告やSNSから来た人に、1つの行動をしてもらう",qs:[
+  {id:"len",q:"ページの長さは？",req:1,opts:[["短め（5セクション前後）",0],["標準（6〜9セクション）",1],["長め（10セクション以上）",2]]},
+  {id:"device",q:"主に見られる画面は？",req:1,opts:[["スマホ中心",0],["PC中心",0],["両方しっかり",1]]},
+  {id:"traffic",q:"人はどこから来る？",multi:1,opts:[["広告",0],["Instagram",0],["X",0],["YouTube",0],["検索",0],["チラシのQR",0]]},
+  {id:"form",q:"フォームは？",req:1,opts:[["なし（LINE・電話へ飛ばす）",0],["既存のフォームを使う",0],["新しく作る",2]]},
+  {id:"host",q:"公開する場所は？",req:1,opts:[["お客さんのサーバー",1],["こちらで用意",1],["STUDIO・ペライチ等",0],["決まっていない",1]]},
+  {id:"track",q:"計測（GA・広告タグ）は？",opts:[["不要",0],["入れる",1],["広告の成果まで取りたい",2]]}
+ ]},
+ slides:{name:"資料・スライド",desc:"営業資料・提案書・講座テキストなど、ページをめくって読むもの",qs:[
+  {id:"use",q:"何に使う？",req:1,opts:[["営業・提案",0],["講座・研修のテキスト",0],["会社案内",0],["社内向け",0]]},
+  {id:"pages",q:"ページ数は？",req:1,opts:[["〜10枚",0],["11〜30枚",2],["31枚以上",3]]},
+  {id:"fmt",q:"納品の形は？",req:1,multi:1,opts:[["PowerPoint",0],["Googleスライド",0],["PDF",0],["Canva",0]]},
+  {id:"fig",q:"図解・イラストの量は？",opts:[["少なめ（文字中心）",0],["ページの半分くらい",1],["ほぼ全ページ",3]]},
+  {id:"edit",q:"お客さんが自分で直す？",opts:[["直さない",0],["文字だけ直す",1],["自由に直したい（編集しやすく作る）",2]]},
+  {id:"print",q:"印刷する？",opts:[["画面で見るだけ",0],["印刷もする",1]]}
+ ]},
+ hp:{name:"HP",desc:"会社やお店のホームページ。何ページかあって、長く使う",qs:[
+  {id:"pages",q:"ページ数は？",req:1,opts:[["1ページ",0],["2〜5ページ",1],["6〜10ページ",2],["11ページ以上",3]]},
+  {id:"update",q:"公開後の更新は？",req:1,opts:[["お客さんが自分で更新",2],["こちらで更新",1],["ほぼ更新しない",0]]},
+  {id:"cms",q:"作る道具は？",opts:[["WordPress",2],["STUDIO",1],["HTMLで作る",1],["おまかせ",0]]},
+  {id:"domain",q:"ドメイン・サーバーは？",req:1,opts:[["もうある",0],["新しく取る",1],["分からない",1]]},
+  {id:"func",q:"必要な機能は？",multi:1,opts:[["問い合わせフォーム",1],["ブログ・お知らせ",1],["予約",2],["採用ページ",1],["多言語",3]]}
+ ]},
+ line:{name:"LINE",desc:"公式LINEのリッチメニュー・配信・診断など",qs:[
+  {id:"tool",q:"使う道具は？",req:1,opts:[["エルメ（L Message）",0],["Lステップ",0],["LINE公式だけ",0],["決まっていない",1]]},
+  {id:"acct",q:"アカウントは？",req:1,opts:[["もうある（友だちもいる）",0],["もうある（ほぼ新規）",0],["これから作る",1]]},
+  {id:"menu",q:"リッチメニューは？",req:1,opts:[["1パターン",0],["2〜3パターン（タブ切り替え等）",2],["作らない",0]]},
+  {id:"steps",q:"登録後の自動配信は？",opts:[["なし",0],["3通くらい",1],["7通くらい",2],["層ごとに分ける",3]]},
+  {id:"extra",q:"入れたいものは？",multi:1,opts:[["アンケート",1],["診断",3],["予約",2],["クーポン",1],["記事・コラム",2]]}
+ ]},
+ leaflet:{name:"リーフレット",desc:"チラシ・パンフ・ポスターなど印刷するもの",qs:[
+  {id:"size",q:"サイズ・形は？",req:1,opts:[["A4片面",0],["A4両面",1],["二つ折り",1],["三つ折り",2],["A5・はがき",0],["ポスター",1]]},
+  {id:"print",q:"印刷の手配は？",req:1,opts:[["お客さんが手配",0],["こちらで手配",1]]},
+  {id:"qty",q:"部数は？",opts:[["〜500",0],["〜3000",0],["それ以上",0],["未定",0]]},
+  {id:"data",q:"入稿データの形は？",opts:[["ai（Illustrator）",0],["PDF（印刷用）",0],["分からない",0]]},
+  {id:"qr",q:"QRコードは？",opts:[["なし",0],["入れる（飛び先あり）",0],["入れる（飛び先も作る）",2]]}
+ ]},
+ illust:{name:"イラレ化",desc:"Canvaや画像で作ったものを、印刷できるIllustratorデータに作り直す",qs:[
+  {id:"src",q:"元のデータは？",req:1,opts:[["Canva",0],["PDF",0],["画像（png・jpg）",1],["手書き・紙",2]]},
+  {id:"count",q:"何点？",req:1,opts:[["1点",0],["2〜5点",1],["6点以上",2]]},
+  {id:"change",q:"デザインも直す？",req:1,hint:"見た目の方向や構成を変えるなら、イラレ化ではなく作り直し（別のジャンルで聞く）",opts:[["そのまま写す",0],["文字や色を少し直す",1],["デザインも変えたい",3]]},
+  {id:"out",q:"納品の形は？",multi:1,opts:[["ai",0],["PDF（印刷用）",0],["png",0]]},
+  {id:"use",q:"何に使う？",opts:[["看板",0],["印刷物",0],["Web",0]]}
+ ]}
+};
+const ORDER=["lp","slides","hp","line","leaflet","illust"];
+const IMP=["","小","中","大"];
+const state={}; ORDER.forEach(g=>state[g]={}); const common={};
+function box(k){return k.startsWith("c_")?common:state[cur];}
+function val(g,k){return k.startsWith("c_")?common[k]:state[g][k];}
+let cur="lp";
+const $=id=>document.getElementById(id);
+
+function qsFor(g){return COMMON.map(q=>({...q,key:"c_"+q.id,group:"共通"})).concat(GENRES[g].qs.map(q=>({...q,key:"g_"+q.id,group:GENRES[g].name})));}
+function answered(q,v){return q.type==="text"?!!(v&&v.trim()):Array.isArray(v)?v.length>0:v!=null;}
+
+function renderTabs(){
+  $("tabs").innerHTML=ORDER.map(g=>{
+    const n=GENRES[g].qs.filter(q=>answered(q,state[g]["g_"+q.id])).length;
+    return `<button class="tab" role="tab" id="tab-${g}" aria-selected="${g===cur}" data-g="${g}">${GENRES[g].name}<span class="cnt">${n}</span></button>`;
+  }).join("");
+}
+function optBtn(q,o,i,v){
+  const on=q.multi?(v||[]).includes(i):v===i;
+  const tag=o[1]?`<span class="imp imp${o[1]}">工数 ${IMP[o[1]]}</span>`:"";
+  return `<button type="button" class="opt" aria-pressed="${on}" data-k="${q.key}" data-i="${i}">${o[0]}${tag}</button>`;
+}
+function renderQs(){
+  const g=GENRES[cur]; let html=`<div class="genre-desc"><b>${g.name}</b><span>${g.desc}</span></div>`; let last="";
+  qsFor(cur).forEach(q=>{
+    if(q.group!==last){html+=`<h2>${q.group==="共通"?"どの制作物でも聞くこと（タブを切り替えても残る）":q.group+"で聞くこと"}</h2>`;last=q.group;}
+    const v=val(cur,q.key), done=answered(q,v);
+    html+=`<div class="q${done?" done":""}" id="q-${q.key}"><div class="qhead"><span class="qt">${q.q}</span>${q.req?'<span class="req">必ず聞く</span>':""}${q.multi?`<span class="multi">複数OK${q.max?`（${q.max}つまで）`:""}</span>`:""}</div>`;
+    if(q.hint)html+=`<p class="hint">${q.hint}</p>`;
+    if(q.type==="text")html+=`<textarea data-k="${q.key}" aria-label="${q.q}">${v?escapeHtml(v):""}</textarea>`;
+    else html+=`<div class="opts">${q.opts.map((o,i)=>optBtn(q,o,i,v)).join("")}</div>`;
+    html+=`</div>`;
+  });
+  $("qs").innerHTML=html;
+}
+function escapeHtml(t){return t.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+
+function score(){
+  let sum=0;
+  qsFor(cur).forEach(q=>{const v=val(cur,q.key); if(q.type==="text"||v==null)return; (q.multi?v:[v]).forEach(i=>sum+=q.opts[i][1]);});
+  return sum;
+}
+function renderSide(){
+  const sc=score(); const lv=sc<=4?1:sc<=10?2:3; const label=["","軽め","標準","重め"][lv];
+  const cells=12, filled=Math.min(cells,Math.round(sc/18*cells));
+  $("meter").innerHTML=Array.from({length:cells},(_,i)=>`<i class="${i<filled?"on"+lv:""}"></i>`).join("");
+  $("level").textContent=sc?`${label}（重さ ${sc}）`:"—";
+  const todo=qsFor(cur).filter(q=>q.req&&!answered(q,val(cur,q.key)));
+  $("todoCount").textContent=todo.length?`残り ${todo.length}件`:"全部聞けた";
+  $("todo").innerHTML=todo.length?todo.map(q=>`<li><a href="#q-${q.key}">${q.q}</a></li>`).join(""):"<li>必ず聞く項目は全部埋まった</li>";
+  $("memo").textContent=memo();
+}
+function memo(){
+  const g=GENRES[cur];
+  const L=[`# 制作ヒアリングメモ｜${$("company").value||"（会社名）"}｜${g.name}`,"",`- 担当営業：${$("sales").value||"（未入力）"}`,`- 工数の目安：${$("level").textContent}`,""];
+  let last="";
+  qsFor(cur).forEach(q=>{
+    if(q.group!==last){L.push(`## ${q.group==="共通"?"共通":g.name}`);last=q.group;}
+    const v=val(cur,q.key); let a;
+    if(q.type==="text")a=v&&v.trim()?v.trim():"（未確認）";
+    else if(v==null||(Array.isArray(v)&&!v.length))a="（未確認）";
+    else a=(q.multi?v:[v]).map(i=>q.opts[i][0]).join("、");
+    L.push(`- ${q.q}：${a}`);
+  });
+  const todo=qsFor(cur).filter(q=>q.req&&!answered(q,val(cur,q.key)));
+  if(todo.length){L.push("","## 次に聞くこと");todo.forEach(q=>L.push(`- [ ] ${q.q}`));}
+  return L.join("\n");
+}
+function renderAll(){renderTabs();renderQs();renderSide();}
+
+$("tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;cur=b.dataset.g;renderAll();});
+$("qs").addEventListener("click",e=>{
+  const b=e.target.closest(".opt");if(!b)return;
+  const q=qsFor(cur).find(x=>x.key===b.dataset.k), i=+b.dataset.i, s=box(q.key);
+  if(q.multi){let a=s[q.key]||[]; if(a.includes(i))a=a.filter(x=>x!==i); else { if(q.max&&a.length>=q.max){toast(`${q.max}つまで選べる`);return;} a=a.concat(i);} s[q.key]=a;}
+  else s[q.key]=s[q.key]===i?null:i;
+  renderTabs(); renderQs(); renderSide();
+  const nb=document.querySelector(`#q-${q.key} .opt[data-i="${i}"]`); if(nb)nb.focus({preventScroll:true});
+});
+$("qs").addEventListener("input",e=>{const t=e.target.closest("textarea");if(!t)return;box(t.dataset.k)[t.dataset.k]=t.value;t.closest(".q").classList.toggle("done",!!t.value.trim());renderTabs();renderSide();});
+["company","sales"].forEach(id=>$(id).addEventListener("input",renderSide));
+$("copy").addEventListener("click",()=>{
+  const txt=memo();
+  if(navigator.clipboard){navigator.clipboard.writeText(txt).then(()=>toast("コピーした。制作のチャット・依頼書に貼る")).catch(()=>selectMemo());}else selectMemo();
+});
+function selectMemo(){const r=document.createRange();r.selectNodeContents($("memo"));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);toast("メモを選択した。⌘Cでコピー");}
+$("reset").addEventListener("click",()=>{state[cur]={};renderAll();toast(`${GENRES[cur].name}の回答を消した（共通の回答は残す）`);});
+function toast(t){$("toast").textContent=t;clearTimeout(toast._t);toast._t=setTimeout(()=>$("toast").textContent="",3000);}
+renderAll();
+</script>
+</body>
+</html>
