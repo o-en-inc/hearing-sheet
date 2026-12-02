@@ -78,7 +78,7 @@ pre.memo{margin:0;max-height:300px;overflow:auto;white-space:pre-wrap;font-famil
 <header>
   <div class="wrap top">
     <div>
-      <h1>制作ヒアリングシート<span class="ver">v0.2 仮</span></h1>
+      <h1>制作ヒアリングシート<span class="ver">v0.3 仮</span></h1>
       <p class="sub">お客さんと話しながら、作るものを選んで質問をポチポチ埋める。埋まった内容は右の「制作に渡すメモ」になり、「送信」でシートとGoogle Chatに届く。</p>
     </div>
     <div class="meta">
@@ -171,6 +171,26 @@ const GENRES={
   /* ③ この制作物だけの必須条件：選択肢で拾えないもの */
   {box:"③ この資料だけの必須条件",id:"rules",q:"この資料だけの必須条件（1行に1つ）",type:"text",hint:"選択肢で拾えないこと。例：10ページは申請の数字なので減らさない／ロゴは名前なしのマークのみ／紙で使った現物写真を残す"}
  ]},
+ logo:{name:"ロゴ",desc:"会社・サービス・店舗などのロゴ。1つのロゴにつき1回入力して送る",skip:["logo","mood"],qs:[
+  /* ① 前提：申請・契約・先方とすでに決まっていること */
+  {box:"① 前提（動かせない条件）",id:"kind",q:"何のロゴ？",req:1,opts:[["会社・ブランド全体",0],["サービス・商品",0],["店舗",0],["イベント・キャンペーン",0]]},
+  {box:"① 前提（動かせない条件）",id:"name",q:"ロゴに入れる名前（表記どおり）",type:"text",req:1,hint:"英字・カナ・大文字小文字まで、そのまま書く。名前を入れないなら「入れない」と書く"},
+  {box:"① 前提（動かせない条件）",id:"form",q:"ロゴの形は？",req:1,opts:[["マーク＋文字",1],["文字だけ",0],["マークだけ（名前なし）",1]]},
+  {box:"① 前提（動かせない条件）",id:"rel",q:"今あるロゴとの関係は？",req:1,hint:"同じ会社の別ロゴと並べて使うなら「そろえる」",opts:[["まったく新しく作る",0],["今のロゴを作り直す",1],["今のロゴを整える（データ化・微修正）",0],["関係するロゴとそろえる",1]]},
+  {box:"① 前提（動かせない条件）",id:"use",q:"どこで使う？",req:1,multi:1,hint:"小さく使う場所があるほど、細かい形は使えない",opts:[["看板",0],["チラシ・名刺などの印刷物",0],["Web・SNSのアイコン",1],["システム・アプリの画面",0],["商品・パッケージ",1]]},
+  {box:"① 前提（動かせない条件）",id:"vari",q:"必要なバリエーションは？",multi:1,opts:[["横組み",0],["縦組み",1],["白黒（1色）",0],["白抜き（暗い背景用）",0],["アイコン用（正方形）",1]]},
+  {box:"① 前提（動かせない条件）",id:"fmt",q:"納品の形は？",req:1,multi:1,opts:[["ai（元データ）",0],["svg",0],["png（背景透明）",0],["PDF",0],["jpg",0]]},
+  /* ② 判断：作り手が途中で迷うところへの答え */
+  {box:"② 判断（先に決めておく答え）",id:"concept",q:"ロゴで伝えたい一言は？",type:"text",req:1,hint:"例：結果重視の上質なサロン／サロン経営を裏で支える仕組み"},
+  {box:"② 判断（先に決めておく答え）",id:"style",q:"方向性は？",req:1,opts:[["上品・高級感",0],["シンプル・モダン",0],["やさしい・親しみ",0],["力強い・信頼",0],["和",0]]},
+  {box:"② 判断（先に決めておく答え）",id:"font",q:"文字の書体は？",req:1,opts:[["明朝・セリフ系（上品）",0],["ゴシック・サンセリフ系（すっきり）",0],["手書き・筆記体",1],["おまかせ",0]]},
+  {box:"② 判断（先に決めておく答え）",id:"color",q:"色は？",req:1,hint:"指定があるなら色番号を必須条件の欄に書く",opts:[["指定あり",0],["今のロゴ・ブランドの色に合わせる",0],["おまかせ",0]]},
+  {box:"② 判断（先に決めておく答え）",id:"motif",q:"入れたいモチーフ／入れたくないもの",type:"text",hint:"例：花・頭文字のS／NG：ハート、ピンク一色。NGが一番効く"},
+  {box:"② 判断（先に決めておく答え）",id:"small",q:"一番小さく使うのはどれくらい？",req:1,opts:[["スマホのアイコン・名刺くらい",0],["チラシの隅くらい",0],["大きくしか使わない",0]]},
+  {box:"② 判断（先に決めておく答え）",id:"plans",q:"何案出す？",req:1,opts:[["1案",0],["2〜3案",1],["4案以上",2]]},
+  /* ③ このロゴだけの必須条件 */
+  {box:"③ このロゴだけの必須条件",id:"rules",q:"このロゴだけの必須条件（1行に1つ）",type:"text",hint:"選択肢で拾えないこと。例：統合ロゴは名前を入れずマークのみ／サロンロゴとSaaSロゴは色を分ける"}
+ ]},
  hp:{name:"HP",desc:"会社やお店のホームページ。何ページかあって、長く使う",qs:[
   {id:"pages",q:"ページ数は？",req:1,opts:[["1ページ",0],["2〜5ページ",1],["6〜10ページ",2],["11ページ以上",3]]},
   {id:"update",q:"公開後の更新は？",req:1,opts:[["お客さんが自分で更新",2],["こちらで更新",1],["ほぼ更新しない",0]]},
@@ -200,7 +220,7 @@ const GENRES={
   {id:"use",q:"何に使う？",opts:[["看板",0],["印刷物",0],["Web",0]]}
  ]}
 };
-const ORDER=["lp","slides","hp","line","leaflet","illust"];
+const ORDER=["lp","slides","logo","hp","line","leaflet","illust"];
 const IMP=["","小","中","大"];
 const state={}; ORDER.forEach(g=>state[g]={}); const common={};
 function box(k){return k.startsWith("c_")?common:state[cur];}
@@ -208,7 +228,7 @@ function val(g,k){return k.startsWith("c_")?common[k]:state[g][k];}
 let cur="lp";
 const $=id=>document.getElementById(id);
 
-function qsFor(g){return COMMON.map(q=>({...q,key:"c_"+q.id,group:"共通"})).concat(GENRES[g].qs.map(q=>({...q,key:"g_"+q.id,group:GENRES[g].name+(q.box?"｜"+q.box:"")})));}
+function qsFor(g){return COMMON.filter(q=>!(GENRES[g].skip||[]).includes(q.id)).map(q=>({...q,key:"c_"+q.id,group:"共通"})).concat(GENRES[g].qs.map(q=>({...q,key:"g_"+q.id,group:GENRES[g].name+(q.box?"｜"+q.box:"")})));}
 function answered(q,v){return q.type==="text"?!!(v&&v.trim()):Array.isArray(v)?v.length>0:v!=null;}
 
 function renderTabs(){
