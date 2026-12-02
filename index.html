@@ -78,12 +78,14 @@ pre.memo{margin:0;max-height:300px;overflow:auto;white-space:pre-wrap;font-famil
 <header>
   <div class="wrap top">
     <div>
-      <h1>制作ヒアリングシート<span class="ver">v0.1 仮</span></h1>
-      <p class="sub">お客さんと話しながら、作るものを選んで質問をポチポチ埋める。埋まった内容は右の「制作に渡すメモ」になる。</p>
+      <h1>制作ヒアリングシート<span class="ver">v0.2 仮</span></h1>
+      <p class="sub">お客さんと話しながら、作るものを選んで質問をポチポチ埋める。埋まった内容は右の「制作に渡すメモ」になり、「送信」でシートとGoogle Chatに届く。</p>
     </div>
     <div class="meta">
       <label for="company">会社名<input id="company" placeholder="例：株式会社〇〇"></label>
-      <label for="sales">担当営業<input id="sales" placeholder="例：山田"></label>
+      <label for="item">制作物<input id="item" placeholder="例：#10 SaaS説明資料"></label>
+      <label for="req">要件整理書（Notion URL）<input id="req" type="url" placeholder="https://www.notion.so/..."></label>
+      <label for="sales">入力者<input id="sales" placeholder="例：宮本"></label>
     </div>
   </div>
 </header>
@@ -114,6 +116,13 @@ pre.memo{margin:0;max-height:300px;overflow:auto;white-space:pre-wrap;font-famil
         </div>
         <div class="toast" id="toast" role="status"></div>
       </div>
+      <div class="card">
+        <h3>送信（シート＋Google Chat）</h3>
+        <div class="small">制作物1つにつき1回送る。制作管理シートの「初回入力」タブに1行入り、Chatのデザイン管理に通知が飛ぶ。</div>
+        <div class="meta" style="margin-top:8px"><label for="pass">合言葉<input id="pass" type="password" autocomplete="off" placeholder="PMだけが知っている言葉"></label></div>
+        <div class="btns"><button class="btn" id="send" type="button">送信する</button></div>
+        <div class="toast" id="sendMsg" role="status"></div>
+      </div>
     </aside>
   </main>
 </div>
@@ -143,13 +152,24 @@ const GENRES={
   {id:"host",q:"公開する場所は？",req:1,opts:[["お客さんのサーバー",1],["こちらで用意",1],["STUDIO・ペライチ等",0],["決まっていない",1]]},
   {id:"track",q:"計測（GA・広告タグ）は？",opts:[["不要",0],["入れる",1],["広告の成果まで取りたい",2]]}
  ]},
- slides:{name:"資料・スライド",desc:"営業資料・提案書・講座テキストなど、ページをめくって読むもの",qs:[
-  {id:"use",q:"何に使う？",req:1,opts:[["営業・提案",0],["講座・研修のテキスト",0],["会社案内",0],["社内向け",0]]},
-  {id:"pages",q:"ページ数は？",req:1,opts:[["〜10枚",0],["11〜30枚",2],["31枚以上",3]]},
-  {id:"fmt",q:"納品の形は？",req:1,multi:1,opts:[["PowerPoint",0],["Googleスライド",0],["PDF",0],["Canva",0]]},
-  {id:"fig",q:"図解・イラストの量は？",opts:[["少なめ（文字中心）",0],["ページの半分くらい",1],["ほぼ全ページ",3]]},
-  {id:"edit",q:"お客さんが自分で直す？",opts:[["直さない",0],["文字だけ直す",1],["自由に直したい（編集しやすく作る）",2]]},
-  {id:"print",q:"印刷する？",opts:[["画面で見るだけ",0],["印刷もする",1]]}
+ slides:{name:"資料・スライド",desc:"営業資料・サービス説明・VIガイドラインなど、ページをめくって読むもの。1つの資料につき1回入力して送る",qs:[
+  /* ① 前提：申請・契約・先方とすでに決まっていること。資料から写すだけ */
+  {box:"① 前提（動かせない条件）",id:"kind",q:"何の資料？",req:1,opts:[["営業・提案",0],["サービス説明（商談で見せる）",0],["代理店・パートナー向け",1],["VI・ブランドガイドライン",1],["会社案内",0],["講座・研修のテキスト",1],["社内向け",0]]},
+  {box:"① 前提（動かせない条件）",id:"pages",q:"ページ数は？",req:1,opts:[["〜10枚",0],["11〜30枚",2],["31枚以上",3]]},
+  {box:"① 前提（動かせない条件）",id:"pagefix",q:"ページ数は動かせる？",req:1,hint:"申請書・契約に数字が書いてあるなら「決まっている」。必須条件の欄に数字も書く",opts:[["決まっている（減らせない）",0],["目安でOK",0]]},
+  {box:"① 前提（動かせない条件）",id:"fmt",q:"納品の形は？",req:1,multi:1,opts:[["PDF",0],["PowerPoint",0],["Googleスライド",0],["Canva",0]]},
+  {box:"① 前提（動かせない条件）",id:"print",q:"紙でも使う？",req:1,opts:[["画面で見るだけ",0],["印刷もする",1],["紙で使った証拠が要る（補助金など）",1]]},
+  {box:"① 前提（動かせない条件）",id:"must",q:"必ず入れる中身（ページ・項目）",type:"text",req:1,hint:"決まった構成があれば順に。例：サービス紹介／課題／解決の全体図／画面例／料金／導入の流れ／問い合わせ"},
+  /* ② 判断：作り手が途中で迷うところへの答え。ここだけ時間を使う */
+  {box:"② 判断（先に決めておく答え）",id:"scene",q:"どうやって見せる？",req:1,hint:"ここで1ページの作り方が変わる",opts:[["画面共有で話しながら見せる",0],["送って1人で読んでもらう",1],["印刷して手渡し",0]]},
+  {box:"② 判断（先に決めておく答え）",id:"density",q:"1ページの文字量は？",req:1,opts:[["少なめ（見出し＋一言）",0],["標準（見出し＋箇条書き3つ）",0],["多め（文章で説明する）",1]]},
+  {box:"② 判断（先に決めておく答え）",id:"fig",q:"図解・イラストの量は？",req:1,opts:[["少なめ（文字中心）",0],["ページの半分くらい",1],["ほぼ全ページ",3]]},
+  {box:"② 判断（先に決めておく答え）",id:"shots",q:"画面キャプチャ・写真は？",multi:1,opts:[["画面キャプチャを入れる（素材あり）",0],["画面キャプチャを入れる（まだない）",2],["写真を入れる",1],["入れない",0]]},
+  {box:"② 判断（先に決めておく答え）",id:"brand",q:"色・書体は？",req:1,opts:[["指定あり（VI・ブランドガイド）",0],["ロゴの色から決める",0],["おまかせ",0]]},
+  {box:"② 判断（先に決めておく答え）",id:"tbd",q:"決まっていない情報（料金など）は？",req:1,opts:[["載せない",0],["仮で入れて目印を付ける",0],["決まるまで待つ",1]]},
+  {box:"② 判断（先に決めておく答え）",id:"edit",q:"お客さんが自分で直す？",opts:[["直さない",0],["文字だけ直す",1],["自由に直したい（編集しやすく作る）",2]]},
+  /* ③ この制作物だけの必須条件：選択肢で拾えないもの */
+  {box:"③ この資料だけの必須条件",id:"rules",q:"この資料だけの必須条件（1行に1つ）",type:"text",hint:"選択肢で拾えないこと。例：10ページは申請の数字なので減らさない／ロゴは名前なしのマークのみ／紙で使った現物写真を残す"}
  ]},
  hp:{name:"HP",desc:"会社やお店のホームページ。何ページかあって、長く使う",qs:[
   {id:"pages",q:"ページ数は？",req:1,opts:[["1ページ",0],["2〜5ページ",1],["6〜10ページ",2],["11ページ以上",3]]},
@@ -188,7 +208,7 @@ function val(g,k){return k.startsWith("c_")?common[k]:state[g][k];}
 let cur="lp";
 const $=id=>document.getElementById(id);
 
-function qsFor(g){return COMMON.map(q=>({...q,key:"c_"+q.id,group:"共通"})).concat(GENRES[g].qs.map(q=>({...q,key:"g_"+q.id,group:GENRES[g].name})));}
+function qsFor(g){return COMMON.map(q=>({...q,key:"c_"+q.id,group:"共通"})).concat(GENRES[g].qs.map(q=>({...q,key:"g_"+q.id,group:GENRES[g].name+(q.box?"｜"+q.box:"")})));}
 function answered(q,v){return q.type==="text"?!!(v&&v.trim()):Array.isArray(v)?v.length>0:v!=null;}
 
 function renderTabs(){
@@ -205,7 +225,7 @@ function optBtn(q,o,i,v){
 function renderQs(){
   const g=GENRES[cur]; let html=`<div class="genre-desc"><b>${g.name}</b><span>${g.desc}</span></div>`; let last="";
   qsFor(cur).forEach(q=>{
-    if(q.group!==last){html+=`<h2>${q.group==="共通"?"どの制作物でも聞くこと（タブを切り替えても残る）":q.group+"で聞くこと"}</h2>`;last=q.group;}
+    if(q.group!==last){html+=`<h2>${q.group==="共通"?"どの制作物でも聞くこと（タブを切り替えても残る）":q.box?q.group:q.group+"で聞くこと"}</h2>`;last=q.group;}
     const v=val(cur,q.key), done=answered(q,v);
     html+=`<div class="q${done?" done":""}" id="q-${q.key}"><div class="qhead"><span class="qt">${q.q}</span>${q.req?'<span class="req">必ず聞く</span>':""}${q.multi?`<span class="multi">複数OK${q.max?`（${q.max}つまで）`:""}</span>`:""}</div>`;
     if(q.hint)html+=`<p class="hint">${q.hint}</p>`;
@@ -234,14 +254,15 @@ function renderSide(){
 }
 function memo(){
   const g=GENRES[cur];
-  const L=[`# 制作ヒアリングメモ｜${$("company").value||"（会社名）"}｜${g.name}`,"",`- 担当営業：${$("sales").value||"（未入力）"}`,`- 工数の目安：${$("level").textContent}`,""];
+  const L=[`# 制作ヒアリングメモ｜${$("company").value||"（会社名）"}｜${$("item").value||g.name}`,"",`- ジャンル：${g.name}`,`- 要件整理書：${$("req").value.trim()||"（なし）"}`,`- 入力者：${$("sales").value||"（未入力）"}`,`- 工数の目安：${$("level").textContent}`,""];
   let last="";
   qsFor(cur).forEach(q=>{
-    if(q.group!==last){L.push(`## ${q.group==="共通"?"共通":g.name}`);last=q.group;}
+    if(q.group!==last){L.push(`## ${q.group==="共通"?"共通":q.group}`);last=q.group;}
     const v=val(cur,q.key); let a;
     if(q.type==="text")a=v&&v.trim()?v.trim():"（未確認）";
     else if(v==null||(Array.isArray(v)&&!v.length))a="（未確認）";
     else a=(q.multi?v:[v]).map(i=>q.opts[i][0]).join("、");
+    if(q.type==="text"&&a.includes("\n"))a="\n"+a.split("\n").filter(x=>x.trim()).map(x=>"  - "+x.trim()).join("\n");
     L.push(`- ${q.q}：${a}`);
   });
   const todo=qsFor(cur).filter(q=>q.req&&!answered(q,val(cur,q.key)));
@@ -260,13 +281,36 @@ $("qs").addEventListener("click",e=>{
   const nb=document.querySelector(`#q-${q.key} .opt[data-i="${i}"]`); if(nb)nb.focus({preventScroll:true});
 });
 $("qs").addEventListener("input",e=>{const t=e.target.closest("textarea");if(!t)return;box(t.dataset.k)[t.dataset.k]=t.value;t.closest(".q").classList.toggle("done",!!t.value.trim());renderTabs();renderSide();});
-["company","sales"].forEach(id=>$(id).addEventListener("input",renderSide));
+["company","item","req","sales"].forEach(id=>$(id).addEventListener("input",renderSide));
 $("copy").addEventListener("click",()=>{
   const txt=memo();
   if(navigator.clipboard){navigator.clipboard.writeText(txt).then(()=>toast("コピーした。制作のチャット・依頼書に貼る")).catch(()=>selectMemo());}else selectMemo();
 });
 function selectMemo(){const r=document.createRange();r.selectNodeContents($("memo"));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);toast("メモを選択した。⌘Cでコピー");}
 $("reset").addEventListener("click",()=>{state[cur]={};renderAll();toast(`${GENRES[cur].name}の回答を消した（共通の回答は残す）`);});
+/* 送信：GAS（初回入力の受け口）へ。合言葉はページに書かない。受け口のURLは公開して困らない（合言葉で弾く） */
+const ENDPOINT="https://script.google.com/macros/s/AKfycbxUXAhRUFYcTlzdpKiwH460I2cLm3R5os4vU2uyOr231B000TlAju6SsZtu8dlqM3hcJw/exec";
+$("send").addEventListener("click",async()=>{
+  const msg=t=>$("sendMsg").textContent=t;
+  if(!ENDPOINT){msg("送信先がまだ設定されていない");return;}
+  if(!$("company").value.trim()||!$("item").value.trim()){msg("会社名と制作物を入れてから送る");return;}
+  if(!$("pass").value){msg("合言葉を入れる");return;}
+  const ru=$("req").value.trim(); if(ru&&!/^https:\/\//.test(ru)){msg("要件整理書のURLは https:// から入れる");return;}
+  const todo=qsFor(cur).filter(q=>q.req&&!answered(q,val(cur,q.key)));
+  if(todo.length&&!confirm(`「必ず聞く」があと${todo.length}件残っている。このまま送る？`))return;
+  const answers=qsFor(cur).map(q=>{const v=val(cur,q.key);let a="";
+    if(q.type==="text")a=(v||"").trim(); else if(v!=null&&!(Array.isArray(v)&&!v.length))a=(q.multi?v:[v]).map(i=>q.opts[i][0]).join("、");
+    return {group:q.group,id:q.key,q:q.q,a};});
+  const body={key:$("pass").value,company:$("company").value.trim(),item:$("item").value.trim(),reqUrl:$("req").value.trim(),author:$("sales").value.trim(),
+    genre:GENRES[cur].name,left:todo.length,level:$("level").textContent,memo:memo(),answers,ver:document.querySelector(".ver").textContent};
+  $("send").disabled=true; msg("送信中…");
+  try{
+    const r=await fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});
+    const j=await r.json();
+    msg(j.ok?`送った（シート${j.row}行目${j.chat?"・Chat通知済み":"・Chatは未設定"}）`:`送れなかった：${j.error||"不明"}`);
+  }catch(e){msg("送れなかった（通信エラー）。メモをコピーして手で貼る");}
+  finally{$("send").disabled=false;}
+});
 function toast(t){$("toast").textContent=t;clearTimeout(toast._t);toast._t=setTimeout(()=>$("toast").textContent="",3000);}
 renderAll();
 </script>
